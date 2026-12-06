@@ -54,13 +54,31 @@ jobs:
       - name: Archive build artifacts
         run: |
           mkdir -p ./builds
-          mv ./.pio/build/esp32dev/firmware.bin ./builds/esp32dev_firmware.bin
+          cp ./.pio/build/esp32dev/firmware.bin ./builds/esp32dev_firmware.bin
+
+      - name: Build full flash image (bootloader + partitions + app)
+        run: |
+          pip install 'esptool==4.8.1'
+          BOOT_APP0=$(find ~/.platformio -name boot_app0.bin | head -1)
+          echo "Using boot_app0: $BOOT_APP0"
+          python -m esptool --chip esp32 merge_bin -o ./builds/esp32dev_full.bin \
+            --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 ./.pio/build/esp32dev/bootloader.bin \
+            0x8000 ./.pio/build/esp32dev/partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 ./.pio/build/esp32dev/firmware.bin
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: esp32dev_firmware
           path: ./builds/esp32dev_firmware.bin
+
+      - name: Upload full flash image
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32dev_full
+          path: ./builds/esp32dev_full.bin
 
   build_optional:
     name: Build Optional Firmware
