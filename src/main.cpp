@@ -178,9 +178,10 @@ void baseSetup()
   pluginManager.addPlugin(new WeatherPlugin());
   pluginManager.addPlugin(new AnimationPlugin());
   pluginManager.addPlugin(new DDPPlugin());
-  pluginManager.addPlugin(new ArtNetPlugin());
-  pluginManager.addPlugin(new GhostClockPlugin());
-  pluginManager.addPlugin(new GhostPlugin());
+  // Disabled: unstable / caused a boot-loop on the lamp (6 Dec 2026).
+  // pluginManager.addPlugin(new ArtNetPlugin());
+  // pluginManager.addPlugin(new GhostClockPlugin());
+  // pluginManager.addPlugin(new GhostPlugin());
 #endif
 
   pluginManager.init();
@@ -244,7 +245,8 @@ void loop()
 #endif
 
   // plays a requested reaction; pauses the active mode while it runs
-  ReactionPlayer.update();
+  // Disabled for stability (6 Dec 2026); HA reactions use the Draw websocket path.
+  // ReactionPlayer.update();
 
   if (currentStatus == NONE)
   {
