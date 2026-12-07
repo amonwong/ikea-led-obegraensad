@@ -1,5 +1,6 @@
 #include "PluginManager.h"
 #include "scheduler.h"
+#include "ghost_context.h"
 
 #ifdef ENABLE_SERVER
 
@@ -113,6 +114,12 @@ void onWsEvent(
           {
             uint8_t brightness = wsRequest["brightness"].as<uint8_t>();
             Screen.setBrightness(brightness, true);
+          }
+          else if (!strcmp(event, "ghost"))
+          {
+            // household context pushed from Home Assistant; stored globally
+            // so the Smart Ghost mode sees it whatever plugin is active
+            GhostContext.updateFromJson(wsRequest);
           }
         }
       }

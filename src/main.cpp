@@ -40,6 +40,7 @@
 #include "plugins/WeatherPlugin.h"
 #include "plugins/GhostClockPlugin.h"
 #include "plugins/GhostPlugin.h"
+#include "plugins/SmartGhostPlugin.h"
 #endif
 
 #include "asyncwebserver.h"
@@ -184,6 +185,7 @@ void baseSetup()
   pluginManager.addPlugin(new ArtNetPlugin());
   pluginManager.addPlugin(new GhostClockPlugin());
   pluginManager.addPlugin(new GhostPlugin());
+  pluginManager.addPlugin(new SmartGhostPlugin());
 #endif
 
   pluginManager.init();

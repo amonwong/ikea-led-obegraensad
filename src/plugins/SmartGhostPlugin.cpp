@@ -1,0 +1,548 @@
+#include "plugins/SmartGhostPlugin.h"
+#include "plugins/GhostSprites.h"
+
+void SmartGhostPlugin::setup()
+{
+  scene = ACTIVE;
+  mood = DRIFT;
+  ghostX = HOME_X;
+  direction = 1;
+  moodTicks = 20;
+  fade = 255;
+  blinkTicks = 0;
+  flipped = false;
+  peekHolding = false;
+  showTemp = false;
+  infoTicks = 0;
+  zPhase = 0;
+  hop = 0;
+  sceneTicks = 0;
+  tickCount = 0;
+  nextTick = 0;
+  haveTime = false;
+  lastHome = effectiveHome();
+  // start already in the right resting scene for the current household state
+  if (lastHome == HomeState::ASLEEP)
+  {
+    scene = SLEEPING;
+  }
+  else if (lastHome == HomeState::AWAY)
+  {
+    scene = AWAY;
+  }
+  render();
+}
+
+HomeState SmartGhostPlugin::effectiveHome()
+{
+  // Default to HOME when we have never heard from Home Assistant, so the mode
+  // is useful on its own; a real state always overrides this.
+  if (GhostContext.home == HomeState::UNKNOWN)
+  {
+    return HomeState::HOME;
+  }
+  return GhostContext.home;
+}
+
+void SmartGhostPlugin::loop()
+{
+  if (millis() < nextTick)
+  {
+    return;
+  }
+  nextTick = millis() + TICK_MS;
+
+  time_t now = time(nullptr);
+  haveTime = now > 1600000000;
+  if (haveTime)
+  {
+    localtime_r(&now, &timeinfo);
+  }
+
+  HomeState home = effectiveHome();
+  if (home != lastHome)
+  {
+    if (home == HomeState::ASLEEP)
+    {
+      scene = GOING_TO_SLEEP;
+      sceneTicks = 0;
+    }
+    else if (home == HomeState::AWAY)
+    {
+      scene = LEAVING;
+      sceneTicks = 0;
+      flipped = false;
+    }
+    else // HOME
+    {
+      if (lastHome == HomeState::AWAY)
+      {
+        scene = ARRIVING;
+        sceneTicks = 0;
+        ghostX = -((int8_t)GHOST_MINI_W);
+        fade = 255;
+        flipped = false;
+      }
+      else if (lastHome == HomeState::ASLEEP)
+      {
+        scene = WAKING;
+        sceneTicks = 0;
+        fade = 255;
+        hop = 0;
+      }
+      else
+      {
+        scene = ACTIVE;
+        fade = 255;
+      }
+    }
+    lastHome = home;
+  }
+
+  step();
+  render();
+}
+
+void SmartGhostPlugin::pickNextMood()
+{
+  long r = random(100);
+  if (r < 25)
+  {
+    mood = WANDER;
+  }
+  else if (r < 45)
+  {
+    mood = FADE_OUT;
+  }
+  else if (r < 62)
+  {
+    mood = PEEK;
+    ghostX = -((int8_t)GHOST_MINI_W);
+    peekHolding = false;
+    moodTicks = 0;
+    fade = 255;
+  }
+  else if (r < 82)
+  {
+    mood = UPSIDE_DOWN;
+    flipped = true;
+    moodTicks = 24;
+  }
+  else
+  {
+    mood = DRIFT;
+    moodTicks = 20;
+  }
+}
+
+void SmartGhostPlugin::stepMood()
+{
+  switch (mood)
+  {
+  case DRIFT:
+  case UPSIDE_DOWN:
+    if (tickCount % 2 == 0)
+    {
+      ghostX += direction;
+      if (ghostX >= X_MAX || ghostX <= X_MIN)
+      {
+        direction = -direction;
+      }
+    }
+    if (--moodTicks <= 0)
+    {
+      if (mood == UPSIDE_DOWN)
+      {
+        flipped = false;
+        mood = DRIFT;
+        moodTicks = 16;
+      }
+      else
+      {
+        pickNextMood();
+      }
+    }
+    break;
+
+  case WANDER:
+    if (tickCount % 2 == 0)
+    {
+      ghostX += direction;
+      if (ghostX > 15)
+      {
+        ghostX = -((int8_t)GHOST_MINI_W);
+      }
+      else if (ghostX < -((int8_t)GHOST_MINI_W))
+      {
+        ghostX = 15;
+      }
+      if (ghostX >= X_MIN && ghostX <= X_MAX && random(100) < 6)
+      {
+        mood = DRIFT;
+        moodTicks = 18;
+      }
+    }
+    break;
+
+  case FADE_OUT:
+    if (fade <= 50)
+    {
+      fade = 0;
+      mood = GONE;
+      moodTicks = 12;
+    }
+    else
+    {
+      fade -= 50;
+    }
+    break;
+
+  case GONE:
+    if (--moodTicks <= 0)
+    {
+      ghostX = random(X_MIN, X_MAX + 1);
+      mood = FADE_IN;
+    }
+    break;
+
+  case FADE_IN:
+    if (fade >= 205)
+    {
+      fade = 255;
+      mood = DRIFT;
+      moodTicks = 18;
+    }
+    else
+    {
+      fade += 50;
+    }
+    break;
+
+  case PEEK:
+    if (!peekHolding)
+    {
+      if (ghostX < -5)
+      {
+        ghostX++;
+      }
+      else
+      {
+        peekHolding = true;
+        moodTicks = 10;
+      }
+    }
+    else if (moodTicks > 0)
+    {
+      moodTicks--;
+    }
+    else
+    {
+      ghostX--;
+      if (ghostX <= -((int8_t)GHOST_MINI_W))
+      {
+        ghostX = random(X_MIN, X_MAX + 1);
+        fade = 0;
+        mood = FADE_IN;
+      }
+    }
+    break;
+  }
+}
+
+void SmartGhostPlugin::step()
+{
+  tickCount++;
+
+  // blinking is shared by the awake scenes
+  if (blinkTicks > 0)
+  {
+    blinkTicks--;
+  }
+  else if (random(100) < 4)
+  {
+    blinkTicks = 1;
+  }
+
+  switch (scene)
+  {
+  case ACTIVE:
+    stepMood();
+    if (++infoTicks >= INFO_SWAP_TICKS)
+    {
+      infoTicks = 0;
+      showTemp = !showTemp;
+    }
+    break;
+
+  case GOING_TO_SLEEP:
+    // drift toward the middle and settle
+    if (ghostX < HOME_X)
+      ghostX++;
+    else if (ghostX > HOME_X)
+      ghostX--;
+    if (++sceneTicks >= SLEEP_IN_TICKS)
+    {
+      scene = SLEEPING;
+      ghostX = HOME_X;
+      zPhase = 0;
+    }
+    break;
+
+  case SLEEPING:
+    zPhase = (zPhase + 1) % 12;
+    // gentle breathing bob every so often
+    if (tickCount % 8 == 0)
+    {
+      hop = (hop == 0) ? -1 : 0;
+    }
+    break;
+
+  case WAKING:
+    if (sceneTicks == 0)
+    {
+      hop = -1; // a little stretch up
+    }
+    if (++sceneTicks >= WAKE_TICKS)
+    {
+      hop = 0;
+      scene = ACTIVE;
+      mood = DRIFT;
+      moodTicks = 18;
+      ghostX = HOME_X;
+      fade = 255;
+      infoTicks = 0;
+      showTemp = false;
+    }
+    break;
+
+  case LEAVING:
+    // a quick wave (bob) for the first few ticks, then fade out
+    if (sceneTicks < 4)
+    {
+      hop = (sceneTicks % 2 == 0) ? -1 : 0;
+    }
+    else
+    {
+      hop = 0;
+      if (fade > 40)
+        fade -= 40;
+      else
+        fade = 0;
+    }
+    if (++sceneTicks >= LEAVE_TICKS || fade == 0)
+    {
+      scene = AWAY;
+    }
+    break;
+
+  case AWAY:
+    // screen rests; nothing to animate
+    break;
+
+  case ARRIVING:
+    // slide in from the left edge to home, then settle
+    if (ghostX < HOME_X)
+    {
+      ghostX++;
+    }
+    else
+    {
+      hop = (sceneTicks % 2 == 0) ? -1 : 0; // happy little bounce
+      if (++sceneTicks >= 6)
+      {
+        hop = 0;
+        scene = ACTIVE;
+        mood = DRIFT;
+        moodTicks = 18;
+        infoTicks = 0;
+        showTemp = false;
+      }
+    }
+    break;
+  }
+}
+
+void SmartGhostPlugin::put(int x, int y, uint8_t value)
+{
+  if (x < 0 || x > 15 || y < 0 || y > 15)
+  {
+    return;
+  }
+  uint8_t &px = frame[y * 16 + x];
+  if (value > px)
+  {
+    px = value;
+  }
+}
+
+void SmartGhostPlugin::drawDigit(int x, int y, int d, uint8_t bright)
+{
+  if (d < 0 || d > 9)
+  {
+    return;
+  }
+  for (int yy = 0; yy < 5; yy++)
+  {
+    for (int xx = 0; xx < 3; xx++)
+    {
+      if (GHOST_DIGITS[d][yy] & (0b100 >> xx))
+      {
+        put(x + xx, y + yy, bright);
+      }
+    }
+  }
+}
+
+void SmartGhostPlugin::drawInfo()
+{
+  if (showTemp && GhostContext.haveTemp)
+  {
+    int t = GhostContext.tempC;
+    if (t < -99)
+      t = -99;
+    if (t > 99)
+      t = 99;
+    bool neg = t < 0;
+    if (neg)
+    {
+      t = -t;
+    }
+    int x = 4;
+    if (neg)
+    {
+      put(x, 2, INFO_BRIGHT);
+      put(x + 1, 2, INFO_BRIGHT);
+      x = 2;
+    }
+    if (t >= 10)
+    {
+      drawDigit(x, 0, (t / 10) % 10, INFO_BRIGHT);
+      x += 4;
+    }
+    drawDigit(x, 0, t % 10, INFO_BRIGHT);
+    x += 4;
+    // small degree mark, top-right of the number
+    put(x, 0, INFO_BRIGHT);
+    put(x + 1, 0, INFO_BRIGHT);
+    put(x, 1, INFO_BRIGHT);
+    put(x + 1, 1, INFO_BRIGHT);
+  }
+  else if (haveTime)
+  {
+    int digits[4] = {timeinfo.tm_hour / 10, timeinfo.tm_hour % 10,
+                     timeinfo.tm_min / 10, timeinfo.tm_min % 10};
+    for (int i = 0; i < 4; i++)
+    {
+      drawDigit(i * 4, 0, digits[i], INFO_BRIGHT);
+    }
+  }
+  else
+  {
+    // dashes until time syncs
+    for (int i = 0; i < 4; i++)
+    {
+      for (int x = 0; x < 3; x++)
+      {
+        put(i * 4 + x, 2, INFO_BRIGHT);
+      }
+    }
+  }
+}
+
+void SmartGhostPlugin::drawGhost(int8_t gx, uint8_t bright, bool eyesClosed)
+{
+  for (int row = 0; row < GHOST_MINI_H; row++)
+  {
+    int srcRow = flipped ? (GHOST_MINI_H - 1 - row) : row;
+    uint16_t bits = GHOST_MINI[srcRow];
+    bool blink = eyesClosed || (blinkTicks > 0);
+    if (blink && srcRow == GHOST_MINI_EYE_ROW)
+    {
+      bits &= ~GHOST_MINI_EYE_MASK;
+    }
+    for (int col = 0; col < GHOST_MINI_W; col++)
+    {
+      if (bits & (0x8000 >> col))
+      {
+        put(gx + col, GHOST_Y + row + hop, bright);
+      }
+    }
+  }
+}
+
+void SmartGhostPlugin::drawZs(uint8_t bright)
+{
+  // three little z marks drifting up and to the right of his head
+  static const uint8_t Z[3] = {0b111, 0b010, 0b111};
+  int baseX = ghostX + GHOST_MINI_W - 2;
+  int baseY = GHOST_Y - 2;
+  for (int i = 0; i < 3; i++)
+  {
+    int phase = (zPhase + i * 4) % 12;
+    int zy = baseY - phase;
+    int zx = baseX + i + phase / 4;
+    uint8_t b = (phase < 9) ? bright : (bright / 3);
+    for (int ry = 0; ry < 3; ry++)
+    {
+      for (int rx = 0; rx < 3; rx++)
+      {
+        if (Z[ry] & (0b100 >> rx))
+        {
+          put(zx + rx, zy + ry, b);
+        }
+      }
+    }
+  }
+}
+
+void SmartGhostPlugin::render()
+{
+  memset(frame, 0, sizeof(frame));
+
+  switch (scene)
+  {
+  case ACTIVE:
+    drawInfo();
+    if (mood != GONE && fade > 0)
+    {
+      drawGhost(ghostX, fade, false);
+    }
+    break;
+
+  case GOING_TO_SLEEP:
+    drawInfo();
+    drawGhost(ghostX, 255, sceneTicks > (SLEEP_IN_TICKS / 2));
+    break;
+
+  case SLEEPING:
+    drawGhost(HOME_X, NIGHT_BRIGHT, true);
+    drawZs(NIGHT_BRIGHT);
+    break;
+
+  case WAKING:
+    drawGhost(HOME_X, 255, false);
+    break;
+
+  case LEAVING:
+    if (fade > 0)
+    {
+      drawGhost(ghostX, fade, false);
+    }
+    break;
+
+  case AWAY:
+    // screen rests, nobody home
+    break;
+
+  case ARRIVING:
+    drawGhost(ghostX, 255, false);
+    break;
+  }
+
+  Screen.setRenderBuffer(frame, true);
+}
+
+const char *SmartGhostPlugin::getName() const
+{
+  return "Smart Ghost";
+}
