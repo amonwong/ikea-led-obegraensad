@@ -54,6 +54,14 @@ void GhostContext_::updateFromJson(DynamicJsonDocument &doc)
   {
     musicPlaying = doc["music"].as<bool>();
   }
+  if (doc["busy"].is<bool>())
+  {
+    busy = doc["busy"].as<bool>();
+  }
+  if (doc["meeting_soon"].is<bool>())
+  {
+    meetingSoon = doc["meeting_soon"].as<bool>();
+  }
 
   lastUpdate = millis();
 }

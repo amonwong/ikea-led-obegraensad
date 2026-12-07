@@ -35,6 +35,8 @@ public:
   bool haveTemp = false;
   WeatherKind weather = WeatherKind::NONE;
   bool musicPlaying = false;
+  bool busy = false;        // currently in a meeting (calendar on)
+  bool meetingSoon = false; // a meeting starts within a few minutes
   unsigned long lastUpdate = 0;
 
   // Parse a {"event":"ghost", "home":.., "temp":.., "weather":..,

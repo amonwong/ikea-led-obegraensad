@@ -35,7 +35,9 @@ private:
     WAKING,         // one-shot open eyes + stretch
     LEAVING,        // one-shot goodbye wave + fade out
     AWAY,           // nobody home: screen rests
-    ARRIVING        // one-shot slide in + greeting
+    ARRIVING,       // one-shot slide in + greeting
+    FOCUS,          // in a meeting: calm, centred, non-distracting
+    HEADSUP         // one-shot alert that a meeting is about to start
   };
 
   enum WeatherAnim
@@ -68,6 +70,7 @@ private:
 
   // context
   HomeState lastHome = HomeState::UNKNOWN;
+  bool lastMeetingSoon = false;
 
   // scene state
   Scene scene = ACTIVE;
@@ -115,6 +118,7 @@ private:
   void drawZs(uint8_t bright);
   WeatherAnim pickWeatherAnim();
   void drawWeather();
+  void drawExclaim(int x, int y, uint8_t bright);
   void render();
 
 public:

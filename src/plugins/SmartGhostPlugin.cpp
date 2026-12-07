@@ -23,6 +23,7 @@ void SmartGhostPlugin::setup()
   tickCount = 0;
   nextTick = 0;
   haveTime = false;
+  lastMeetingSoon = GhostContext.meetingSoon;
   lastHome = effectiveHome();
   // start already in the right resting scene for the current household state
   if (lastHome == HomeState::ASLEEP)
@@ -101,6 +102,40 @@ void SmartGhostPlugin::loop()
     }
     lastHome = home;
   }
+
+  // meeting awareness, only while home and awake (sleep/away/transitions win)
+  if (home == HomeState::HOME &&
+      (scene == ACTIVE || scene == FOCUS || scene == WEATHER_REACT || scene == HEADSUP))
+  {
+    if (GhostContext.busy)
+    {
+      if (scene != FOCUS)
+      {
+        scene = FOCUS;
+        sceneTicks = 0;
+        ghostX = HOME_X;
+        hop = 0;
+      }
+    }
+    else
+    {
+      if (scene == FOCUS)
+      {
+        scene = ACTIVE;
+        mood = DRIFT;
+        moodTicks = 18;
+        fade = 255;
+      }
+      if (GhostContext.meetingSoon && !lastMeetingSoon && scene == ACTIVE)
+      {
+        scene = HEADSUP;
+        sceneTicks = 0;
+        ghostX = HOME_X;
+        hop = 0;
+      }
+    }
+  }
+  lastMeetingSoon = GhostContext.meetingSoon;
 
   step();
   render();
@@ -398,6 +433,23 @@ void SmartGhostPlugin::step()
       }
     }
     break;
+
+  case FOCUS:
+    // calm: slow breathing bob, nothing attention-grabbing
+    if (tickCount % 10 == 0)
+    {
+      hop = (hop == 0) ? -1 : 0;
+    }
+    break;
+
+  case HEADSUP:
+    hop = (tickCount % 2 == 0) ? -1 : 0;
+    if (++sceneTicks >= REACT_LEN)
+    {
+      hop = 0;
+      scene = ACTIVE;
+    }
+    break;
   }
 }
 
@@ -623,6 +675,14 @@ void SmartGhostPlugin::drawWeather()
   }
 }
 
+void SmartGhostPlugin::drawExclaim(int x, int y, uint8_t bright)
+{
+  put(x, y, bright);
+  put(x, y + 1, bright);
+  put(x, y + 2, bright);
+  put(x, y + 4, bright);
+}
+
 void SmartGhostPlugin::render()
 {
   memset(frame, 0, sizeof(frame));
@@ -669,6 +729,29 @@ void SmartGhostPlugin::render()
 
   case ARRIVING:
     drawGhost(ghostX, 255, false);
+    break;
+
+  case FOCUS:
+    // dim clock only, Casper calm and centred so he is not distracting
+    if (haveTime)
+    {
+      int fd[4] = {timeinfo.tm_hour / 10, timeinfo.tm_hour % 10,
+                   timeinfo.tm_min / 10, timeinfo.tm_min % 10};
+      for (int i = 0; i < 4; i++)
+      {
+        drawDigit(i * 4, 0, fd[i], 90);
+      }
+    }
+    drawGhost(HOME_X, 170, false);
+    break;
+
+  case HEADSUP:
+    drawInfo();
+    drawGhost(HOME_X, 255, false);
+    if (tickCount % 2 == 0)
+    {
+      drawExclaim(HOME_X + GHOST_MINI_W, GHOST_Y - 4, 255);
+    }
     break;
   }
 
