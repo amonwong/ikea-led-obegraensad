@@ -16,6 +16,9 @@ void SmartGhostPlugin::setup()
   infoTicks = 0;
   zPhase = 0;
   hop = 0;
+  weatherAnim = W_NONE;
+  reactCooldown = REACT_COOLDOWN;
+  jitter = 0;
   sceneTicks = 0;
   tickCount = 0;
   nextTick = 0;
@@ -272,6 +275,42 @@ void SmartGhostPlugin::step()
       infoTicks = 0;
       showTemp = !showTemp;
     }
+    // every so often, if the weather warrants it, play a brief reaction
+    if (reactCooldown > 0)
+    {
+      reactCooldown--;
+    }
+    else
+    {
+      WeatherAnim a = pickWeatherAnim();
+      reactCooldown = REACT_COOLDOWN;
+      if (a != W_NONE)
+      {
+        weatherAnim = a;
+        scene = WEATHER_REACT;
+        sceneTicks = 0;
+        jitter = 0;
+        hop = 0;
+        ghostX = HOME_X;
+      }
+    }
+    break;
+
+  case WEATHER_REACT:
+    if (weatherAnim == W_SHIVER)
+    {
+      jitter = (tickCount % 2 == 0) ? 1 : -1;
+    }
+    else if (weatherAnim == W_SWEAT || weatherAnim == W_HAPPY)
+    {
+      hop = (tickCount % 2 == 0) ? -1 : 0;
+    }
+    if (++sceneTicks >= REACT_LEN)
+    {
+      hop = 0;
+      jitter = 0;
+      scene = ACTIVE;
+    }
     break;
 
   case GOING_TO_SLEEP:
@@ -495,6 +534,95 @@ void SmartGhostPlugin::drawZs(uint8_t bright)
   }
 }
 
+SmartGhostPlugin::WeatherAnim SmartGhostPlugin::pickWeatherAnim()
+{
+  // temperature first (Singapore: hot is the usual one)
+  if (GhostContext.haveTemp && GhostContext.tempC >= HOT_C)
+  {
+    return W_SWEAT;
+  }
+  if (GhostContext.haveTemp && GhostContext.tempC <= COOL_C)
+  {
+    return W_SHIVER;
+  }
+  switch (GhostContext.weather)
+  {
+  case WeatherKind::HEAVY_RAIN:
+  case WeatherKind::RAIN:
+    return W_UMBRELLA;
+  case WeatherKind::THUNDER:
+    return W_STARTLE;
+  case WeatherKind::SUNNY:
+    return W_HAPPY;
+  default:
+    return W_NONE;
+  }
+}
+
+void SmartGhostPlugin::drawWeather()
+{
+  int gx = ghostX + jitter;
+
+  switch (weatherAnim)
+  {
+  case W_UMBRELLA:
+  {
+    int cx = gx + 4;
+    int topY = GHOST_Y - 4;
+    for (int x = -3; x <= 3; x++)
+    {
+      put(cx + x, topY + 1, 200);
+    }
+    for (int x = -2; x <= 2; x++)
+    {
+      put(cx + x, topY, 200);
+    }
+    for (int y = topY + 2; y < GHOST_Y; y++)
+    {
+      put(cx, y, 160);
+    }
+    int p = tickCount % 4;
+    put(gx - 1, GHOST_Y + 1 + p, 120);
+    put(gx + GHOST_MINI_W, GHOST_Y + 3 + ((p + 2) % 4), 120);
+    drawGhost(gx, 255, false);
+    break;
+  }
+  case W_STARTLE:
+  {
+    if (tickCount % 4 < 1)
+    {
+      for (int i = 0; i < 256; i++)
+      {
+        if (frame[i] < 40)
+        {
+          frame[i] = 40;
+        }
+      }
+    }
+    int bx = gx + GHOST_MINI_W;
+    int by = GHOST_Y - 3;
+    put(bx + 1, by, 255);
+    put(bx, by + 1, 255);
+    put(bx + 1, by + 1, 255);
+    put(bx, by + 2, 255);
+    put(bx + 2, by + 2, 255);
+    put(bx + 1, by + 3, 255);
+    drawGhost(gx, 255, false);
+    break;
+  }
+  case W_SWEAT:
+  {
+    drawGhost(gx, 255, false);
+    int dy = GHOST_Y + (tickCount % 5);
+    put(gx + GHOST_MINI_W - 1, dy, 200);
+    break;
+  }
+  default:
+    drawGhost(gx, 255, false);
+    break;
+  }
+}
+
 void SmartGhostPlugin::render()
 {
   memset(frame, 0, sizeof(frame));
@@ -507,6 +635,11 @@ void SmartGhostPlugin::render()
     {
       drawGhost(ghostX, fade, false);
     }
+    break;
+
+  case WEATHER_REACT:
+    drawInfo();
+    drawWeather();
     break;
 
   case GOING_TO_SLEEP:

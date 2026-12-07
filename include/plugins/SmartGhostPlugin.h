@@ -29,12 +29,23 @@ private:
   enum Scene
   {
     ACTIVE,         // home, awake: mood engine + info layer
+    WEATHER_REACT,  // brief weather reaction, then back to ACTIVE
     GOING_TO_SLEEP, // one-shot settle + close eyes
     SLEEPING,       // at rest, eyes closed, Zs, dim
     WAKING,         // one-shot open eyes + stretch
     LEAVING,        // one-shot goodbye wave + fade out
     AWAY,           // nobody home: screen rests
     ARRIVING        // one-shot slide in + greeting
+  };
+
+  enum WeatherAnim
+  {
+    W_NONE,
+    W_UMBRELLA, // rain: shelters under a little umbrella
+    W_STARTLE,  // thunder: wide eyes + a bolt + a flash
+    W_SWEAT,    // hot: a sweat drop and a fan-bob
+    W_SHIVER,   // cool: a little jitter
+    W_HAPPY     // sunny: an energetic bounce
   };
 
   static const uint16_t TICK_MS = 220;
@@ -45,6 +56,10 @@ private:
   static const uint8_t INFO_BRIGHT = 140;
   static const uint8_t NIGHT_BRIGHT = 90;
   static const uint32_t INFO_SWAP_TICKS = 136; // ~30s at 220ms/tick
+  static const int16_t REACT_LEN = 22;         // ~5s weather reaction
+  static const int16_t REACT_COOLDOWN = 230;   // ~50s between reactions
+  static const int HOT_C = 32;                  // sweat at/above this
+  static const int COOL_C = 23;                 // shiver at/below this
 
   // one-shot scene lengths (ticks)
   static const int16_t SLEEP_IN_TICKS = 7;
@@ -76,6 +91,11 @@ private:
   uint8_t zPhase = 0;
   int8_t hop = 0;
 
+  // weather reaction
+  WeatherAnim weatherAnim = W_NONE;
+  int16_t reactCooldown = REACT_COOLDOWN;
+  int8_t jitter = 0;
+
   // time
   struct tm timeinfo;
   bool haveTime = false;
@@ -93,6 +113,8 @@ private:
   void drawInfo();
   void drawGhost(int8_t gx, uint8_t bright, bool eyesClosed);
   void drawZs(uint8_t bright);
+  WeatherAnim pickWeatherAnim();
+  void drawWeather();
   void render();
 
 public:

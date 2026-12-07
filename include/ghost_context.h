@@ -14,13 +14,26 @@ enum class HomeState
   ASLEEP  // armed_night: household night mode
 };
 
+// Outdoor weather, mapped from the Home Assistant weather entity's condition.
+enum class WeatherKind
+{
+  NONE,
+  SUNNY,
+  CLOUDY,
+  RAIN,
+  HEAVY_RAIN,
+  THUNDER,
+  FOG,
+  SNOW
+};
+
 class GhostContext_
 {
 public:
   HomeState home = HomeState::UNKNOWN;
   int tempC = 0;
   bool haveTemp = false;
-  int weatherCode = -1;
+  WeatherKind weather = WeatherKind::NONE;
   bool musicPlaying = false;
   unsigned long lastUpdate = 0;
 

@@ -28,10 +28,28 @@ void GhostContext_::updateFromJson(DynamicJsonDocument &doc)
     tempC = doc["temp"].as<int>();
     haveTemp = true;
   }
-  if (doc["weather"].is<int>())
+
+  // Weather is the Home Assistant condition string (sunny, rainy, pouring,
+  // lightning, cloudy, fog, snowy, ...). Map it to a coarse kind.
+  const char *w = doc["weather"];
+  if (w)
   {
-    weatherCode = doc["weather"].as<int>();
+    if (!strcmp(w, "sunny") || !strcmp(w, "clear-night"))
+      weather = WeatherKind::SUNNY;
+    else if (!strcmp(w, "pouring"))
+      weather = WeatherKind::HEAVY_RAIN;
+    else if (!strcmp(w, "rainy") || !strcmp(w, "snowy-rainy") || !strcmp(w, "hail"))
+      weather = WeatherKind::RAIN;
+    else if (!strcmp(w, "lightning") || !strcmp(w, "lightning-rainy"))
+      weather = WeatherKind::THUNDER;
+    else if (!strcmp(w, "fog"))
+      weather = WeatherKind::FOG;
+    else if (!strcmp(w, "snowy"))
+      weather = WeatherKind::SNOW;
+    else // cloudy, partlycloudy, windy, exceptional, ...
+      weather = WeatherKind::CLOUDY;
   }
+
   if (doc["music"].is<bool>())
   {
     musicPlaying = doc["music"].as<bool>();
