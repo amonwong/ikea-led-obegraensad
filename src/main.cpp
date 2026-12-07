@@ -178,10 +178,12 @@ void baseSetup()
   pluginManager.addPlugin(new WeatherPlugin());
   pluginManager.addPlugin(new AnimationPlugin());
   pluginManager.addPlugin(new DDPPlugin());
-  // Disabled: unstable / caused a boot-loop on the lamp (6 Dec 2026).
+  // ArtNet stays disabled; not needed for Smart Ghost.
   // pluginManager.addPlugin(new ArtNetPlugin());
-  // pluginManager.addPlugin(new GhostClockPlugin());
-  // pluginManager.addPlugin(new GhostPlugin());
+  // Casper re-enabled 7 Dec 2026 to re-test on the repaired board; the
+  // 6 Dec "crash" is now believed to have been a loose solder joint, since fixed.
+  pluginManager.addPlugin(new GhostClockPlugin());
+  pluginManager.addPlugin(new GhostPlugin());
 #endif
 
   pluginManager.init();
