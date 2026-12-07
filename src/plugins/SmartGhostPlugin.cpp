@@ -143,6 +143,18 @@ void SmartGhostPlugin::loop()
 
 void SmartGhostPlugin::pickNextMood()
 {
+  int p = GhostContext.personality; // 0 calm .. 3 chaotic
+  // calmer personalities stay in gentle drift more often and for longer
+  static const int driftOnly[4] = {60, 25, 10, 0};
+  static const int driftLen[4] = {40, 20, 14, 8};
+
+  if (random(100) < driftOnly[p])
+  {
+    mood = DRIFT;
+    moodTicks = driftLen[p];
+    return;
+  }
+
   long r = random(100);
   if (r < 25)
   {
@@ -169,7 +181,7 @@ void SmartGhostPlugin::pickNextMood()
   else
   {
     mood = DRIFT;
-    moodTicks = 20;
+    moodTicks = driftLen[p];
   }
 }
 

@@ -62,6 +62,14 @@ void GhostContext_::updateFromJson(DynamicJsonDocument &doc)
   {
     meetingSoon = doc["meeting_soon"].as<bool>();
   }
+  if (doc["pers"].is<int>())
+  {
+    int p = doc["pers"].as<int>();
+    if (p >= 0 && p <= 3)
+    {
+      personality = (uint8_t)p;
+    }
+  }
 
   lastUpdate = millis();
 }

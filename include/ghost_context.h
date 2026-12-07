@@ -37,6 +37,7 @@ public:
   bool musicPlaying = false;
   bool busy = false;        // currently in a meeting (calendar on)
   bool meetingSoon = false; // a meeting starts within a few minutes
+  uint8_t personality = 1;  // 0 calm, 1 normal, 2 playful, 3 chaotic
   unsigned long lastUpdate = 0;
 
   // Parse a {"event":"ghost", "home":.., "temp":.., "weather":..,
