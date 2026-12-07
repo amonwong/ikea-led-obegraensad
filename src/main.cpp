@@ -178,10 +178,10 @@ void baseSetup()
   pluginManager.addPlugin(new WeatherPlugin());
   pluginManager.addPlugin(new AnimationPlugin());
   pluginManager.addPlugin(new DDPPlugin());
-  // ArtNet stays disabled; not needed for Smart Ghost.
-  // pluginManager.addPlugin(new ArtNetPlugin());
-  // Casper re-enabled 7 Dec 2026 to re-test on the repaired board; the
-  // 6 Dec "crash" is now believed to have been a loose solder joint, since fixed.
+  // All four below restored 7 Dec 2026 to match the proven-good build
+  // (9ae77ab) running on the lamp. The 6 Dec boot-loop was a loose solder
+  // joint on the panel wiring, since fixed; not a firmware fault.
+  pluginManager.addPlugin(new ArtNetPlugin());
   pluginManager.addPlugin(new GhostClockPlugin());
   pluginManager.addPlugin(new GhostPlugin());
 #endif
@@ -247,8 +247,7 @@ void loop()
 #endif
 
   // plays a requested reaction; pauses the active mode while it runs
-  // Disabled for stability (6 Dec 2026); HA reactions use the Draw websocket path.
-  // ReactionPlayer.update();
+  ReactionPlayer.update();
 
   if (currentStatus == NONE)
   {
