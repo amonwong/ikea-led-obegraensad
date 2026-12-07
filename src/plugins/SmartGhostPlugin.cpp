@@ -103,36 +103,39 @@ void SmartGhostPlugin::loop()
     lastHome = home;
   }
 
-  // meeting awareness, only while home and awake (sleep/away/transitions win)
+  // household behaviour while home and awake (sleep/away/transitions win).
+  // priority: meeting (busy) > music > normal. The one-shots HEADSUP and
+  // WEATHER_REACT run to completion before we re-evaluate.
   if (home == HomeState::HOME &&
-      (scene == ACTIVE || scene == FOCUS || scene == WEATHER_REACT || scene == HEADSUP))
+      (scene == ACTIVE || scene == FOCUS || scene == DANCE ||
+       scene == WEATHER_REACT || scene == HEADSUP))
   {
-    if (GhostContext.busy)
+    if (scene != HEADSUP && scene != WEATHER_REACT)
     {
-      if (scene != FOCUS)
+      Scene desired = GhostContext.busy ? FOCUS
+                      : (GhostContext.musicPlaying ? DANCE : ACTIVE);
+      if (scene != desired)
       {
-        scene = FOCUS;
+        scene = desired;
         sceneTicks = 0;
         ghostX = HOME_X;
         hop = 0;
+        if (desired == ACTIVE)
+        {
+          mood = DRIFT;
+          moodTicks = 18;
+          fade = 255;
+        }
       }
     }
-    else
+    // heads-up one-shot before a meeting (not while already in one)
+    if (GhostContext.meetingSoon && !lastMeetingSoon && !GhostContext.busy &&
+        scene != HEADSUP && scene != WEATHER_REACT && scene != FOCUS)
     {
-      if (scene == FOCUS)
-      {
-        scene = ACTIVE;
-        mood = DRIFT;
-        moodTicks = 18;
-        fade = 255;
-      }
-      if (GhostContext.meetingSoon && !lastMeetingSoon && scene == ACTIVE)
-      {
-        scene = HEADSUP;
-        sceneTicks = 0;
-        ghostX = HOME_X;
-        hop = 0;
-      }
+      scene = HEADSUP;
+      sceneTicks = 0;
+      ghostX = HOME_X;
+      hop = 0;
     }
   }
   lastMeetingSoon = GhostContext.meetingSoon;
@@ -462,6 +465,14 @@ void SmartGhostPlugin::step()
       scene = ACTIVE;
     }
     break;
+
+  case DANCE:
+  {
+    static const int8_t sway[8] = {0, 1, 1, 0, -1, -1, 0, 0};
+    ghostX = HOME_X + sway[tickCount % 8];
+    hop = (tickCount % 2 == 0) ? -1 : 0;
+    break;
+  }
   }
 }
 
@@ -695,6 +706,15 @@ void SmartGhostPlugin::drawExclaim(int x, int y, uint8_t bright)
   put(x, y + 4, bright);
 }
 
+void SmartGhostPlugin::drawNote(int x, int y, uint8_t bright)
+{
+  put(x, y + 2, bright); // note head
+  put(x + 1, y + 2, bright);
+  put(x + 1, y, bright); // stem
+  put(x + 1, y + 1, bright);
+  put(x + 2, y, bright); // flag
+}
+
 void SmartGhostPlugin::render()
 {
   memset(frame, 0, sizeof(frame));
@@ -764,6 +784,12 @@ void SmartGhostPlugin::render()
     {
       drawExclaim(HOME_X + GHOST_MINI_W, GHOST_Y - 4, 255);
     }
+    break;
+
+  case DANCE:
+    drawGhost(ghostX, 255, false);
+    drawNote(ghostX + GHOST_MINI_W, GHOST_Y - 3 + (tickCount % 2), 200);
+    drawNote(ghostX - 3, GHOST_Y - 1 - (tickCount % 2), 140);
     break;
   }
 

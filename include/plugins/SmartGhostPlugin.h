@@ -37,7 +37,8 @@ private:
     AWAY,           // nobody home: screen rests
     ARRIVING,       // one-shot slide in + greeting
     FOCUS,          // in a meeting: calm, centred, non-distracting
-    HEADSUP         // one-shot alert that a meeting is about to start
+    HEADSUP,        // one-shot alert that a meeting is about to start
+    DANCE           // music playing: bob and sway to the beat
   };
 
   enum WeatherAnim
@@ -119,6 +120,7 @@ private:
   WeatherAnim pickWeatherAnim();
   void drawWeather();
   void drawExclaim(int x, int y, uint8_t bright);
+  void drawNote(int x, int y, uint8_t bright);
   void render();
 
 public:
