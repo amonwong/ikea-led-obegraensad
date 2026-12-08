@@ -62,6 +62,14 @@ void GhostContext_::updateFromJson(DynamicJsonDocument &doc)
   {
     meetingSoon = doc["meeting_soon"].as<bool>();
   }
+  if (doc["meeting_start"].is<long>())
+  {
+    meetingStart = doc["meeting_start"].as<long>();
+  }
+  if (doc["meeting_end"].is<long>())
+  {
+    meetingEnd = doc["meeting_end"].as<long>();
+  }
   if (doc["pers"].is<int>())
   {
     int p = doc["pers"].as<int>();

@@ -450,11 +450,8 @@ void SmartGhostPlugin::step()
     break;
 
   case FOCUS:
-    // calm: slow breathing bob, nothing attention-grabbing
-    if (tickCount % 10 == 0)
-    {
-      hop = (hop == 0) ? -1 : 0;
-    }
+    // sit calm and slightly raised so the progress bar owns the bottom row
+    hop = -1;
     break;
 
   case HEADSUP:
@@ -766,7 +763,8 @@ void SmartGhostPlugin::render()
     break;
 
   case FOCUS:
-    // dim clock only, Casper calm and centred so he is not distracting
+  {
+    // dim clock, Casper calm and centred, a quiet meeting progress bar
     if (haveTime)
     {
       int fd[4] = {timeinfo.tm_hour / 10, timeinfo.tm_hour % 10,
@@ -777,7 +775,36 @@ void SmartGhostPlugin::render()
       }
     }
     drawGhost(HOME_X, 170, false);
+
+    // progress bar along the bottom row: dim track, bright fill; the fill
+    // pulses in the final 3 minutes as a gentle wrap-up nudge
+    if (GhostContext.meetingEnd > GhostContext.meetingStart && haveTime)
+    {
+      long now = (long)time(nullptr);
+      long total = GhostContext.meetingEnd - GhostContext.meetingStart;
+      long elapsed = now - GhostContext.meetingStart;
+      if (total > 0 && elapsed >= 0)
+      {
+        if (elapsed > total)
+        {
+          elapsed = total;
+        }
+        int filled = (int)(16L * elapsed / total);
+        if (filled > 16)
+        {
+          filled = 16;
+        }
+        long remaining = GhostContext.meetingEnd - now;
+        bool nudge = (remaining > 0 && remaining <= 180);
+        uint8_t fillB = nudge ? ((tickCount % 4 < 2) ? 255 : 110) : 150;
+        for (int x = 0; x < 16; x++)
+        {
+          put(x, 15, (x < filled) ? fillB : 25);
+        }
+      }
+    }
     break;
+  }
 
   case HEADSUP:
     drawInfo();
