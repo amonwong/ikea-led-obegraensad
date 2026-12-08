@@ -468,9 +468,11 @@ void SmartGhostPlugin::step()
 
   case DANCE:
   {
-    static const int8_t sway[8] = {0, 1, 1, 0, -1, -1, 0, 0};
-    ghostX = HOME_X + sway[tickCount % 8];
-    hop = (tickCount % 2 == 0) ? -1 : 0;
+    // a relaxed groove, not constant motion: gentle sway with rests and a
+    // bob on the beat rather than every tick
+    static const int8_t sway[16] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0, 0, 0};
+    ghostX = HOME_X + sway[tickCount % 16];
+    hop = (tickCount % 4 == 0) ? -1 : 0;
     break;
   }
   }
