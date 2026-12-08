@@ -54,12 +54,6 @@ void GhostContext_::updateFromJson(DynamicJsonDocument &doc)
   {
     musicPlaying = doc["music"].as<bool>();
   }
-  const char *mt = doc["music_text"];
-  if (mt)
-  {
-    strncpy(musicText, mt, sizeof(musicText) - 1);
-    musicText[sizeof(musicText) - 1] = '\0';
-  }
   if (doc["busy"].is<bool>())
   {
     busy = doc["busy"].as<bool>();
