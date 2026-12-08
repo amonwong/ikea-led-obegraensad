@@ -73,6 +73,12 @@ private:
   HomeState lastHome = HomeState::UNKNOWN;
   bool lastMeetingSoon = false;
 
+  // now-playing ticker (shown once per track change during DANCE)
+  char tickerText[64] = {0};
+  char lastSeen[64] = {0};
+  uint16_t musicScroll = 0;
+  bool tickerActive = false;
+
   // scene state
   Scene scene = ACTIVE;
   int16_t sceneTicks = 0;
@@ -121,6 +127,8 @@ private:
   void drawWeather();
   void drawExclaim(int x, int y, uint8_t bright);
   void drawNote(int x, int y, uint8_t bright);
+  void drawChar(char c, int x, int y, uint8_t bright);
+  void drawTicker();
   void render();
 
 public:

@@ -1,5 +1,7 @@
 #include "plugins/SmartGhostPlugin.h"
 #include "plugins/GhostSprites.h"
+#include "signs.h"
+#include <string.h>
 
 void SmartGhostPlugin::setup()
 {
@@ -19,6 +21,10 @@ void SmartGhostPlugin::setup()
   weatherAnim = W_NONE;
   reactCooldown = REACT_COOLDOWN;
   jitter = 0;
+  tickerText[0] = '\0';
+  lastSeen[0] = '\0';
+  musicScroll = 0;
+  tickerActive = false;
   sceneTicks = 0;
   tickCount = 0;
   nextTick = 0;
@@ -125,6 +131,10 @@ void SmartGhostPlugin::loop()
           mood = DRIFT;
           moodTicks = 18;
           fade = 255;
+        }
+        if (desired == DANCE)
+        {
+          lastSeen[0] = '\0'; // replay the ticker for the current track
         }
       }
     }
@@ -470,6 +480,26 @@ void SmartGhostPlugin::step()
     static const int8_t sway[16] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0, 0, 0};
     ghostX = HOME_X + sway[tickCount % 16];
     hop = (tickCount % 4 == 0) ? -1 : 0;
+
+    // now-playing ticker: scroll the track once whenever the text changes
+    if (strncmp(lastSeen, GhostContext.musicText, sizeof(lastSeen)) != 0)
+    {
+      strncpy(lastSeen, GhostContext.musicText, sizeof(lastSeen) - 1);
+      lastSeen[sizeof(lastSeen) - 1] = '\0';
+      strncpy(tickerText, lastSeen, sizeof(tickerText) - 1);
+      tickerText[sizeof(tickerText) - 1] = '\0';
+      musicScroll = 0;
+      tickerActive = (tickerText[0] != '\0');
+    }
+    if (tickerActive)
+    {
+      musicScroll++;
+      int textW = (int)strlen(tickerText) * 6;
+      if ((int)musicScroll > textW + 16)
+      {
+        tickerActive = false;
+      }
+    }
     break;
   }
   }
@@ -714,6 +744,46 @@ void SmartGhostPlugin::drawNote(int x, int y, uint8_t bright)
   put(x + 2, y, bright); // flag
 }
 
+void SmartGhostPlugin::drawChar(char c, int x, int y, uint8_t bright)
+{
+  const font &f = fonts[0];
+  int idx = (int)(unsigned char)c - f.offset;
+  if (idx < 0 || idx >= (int)f.data.size())
+  {
+    idx = 0; // blank / unknown glyph
+  }
+  const std::vector<int> &rows = f.data[idx];
+  int maxRow = (int)rows.size();
+  if (maxRow > 6)
+  {
+    maxRow = 6; // keep the ticker in the top rows, clear of Casper
+  }
+  for (int row = 0; row < maxRow; row++)
+  {
+    int bits = rows[row];
+    for (int col = 0; col < f.sizeX; col++)
+    {
+      if ((bits >> (7 - col)) & 1)
+      {
+        put(x + col, y + row, bright);
+      }
+    }
+  }
+}
+
+void SmartGhostPlugin::drawTicker()
+{
+  int len = (int)strlen(tickerText);
+  for (int i = 0; i < len; i++)
+  {
+    int cx = 16 + i * 6 - (int)musicScroll;
+    if (cx > -6 && cx < 16)
+    {
+      drawChar(tickerText[i], cx, 0, 200);
+    }
+  }
+}
+
 void SmartGhostPlugin::render()
 {
   memset(frame, 0, sizeof(frame));
@@ -817,8 +887,15 @@ void SmartGhostPlugin::render()
 
   case DANCE:
     drawGhost(ghostX, 255, false);
-    drawNote(ghostX + GHOST_MINI_W, GHOST_Y - 3 + (tickCount % 2), 200);
-    drawNote(ghostX - 3, GHOST_Y - 1 - (tickCount % 2), 140);
+    if (tickerActive)
+    {
+      drawTicker();
+    }
+    else
+    {
+      drawNote(ghostX + GHOST_MINI_W, GHOST_Y - 3 + (tickCount % 2), 200);
+      drawNote(ghostX - 3, GHOST_Y - 1 - (tickCount % 2), 140);
+    }
     break;
   }
 
