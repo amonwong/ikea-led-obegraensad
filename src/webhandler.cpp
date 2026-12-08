@@ -198,6 +198,12 @@ void handleGetInfo(AsyncWebServerRequest *request)
     jsonDocument["rotation"] = Screen.currentRotation;
     jsonDocument["brightness"] = Screen.getCurrentBrightness();
     jsonDocument["scheduleActive"] = Scheduler.isActive;
+#ifdef FW_VERSION
+    jsonDocument["version"] = FW_VERSION;
+#else
+    jsonDocument["version"] = "dev";
+#endif
+    jsonDocument["built"] = __DATE__ " " __TIME__;
 
     JsonArray scheduleArray = jsonDocument.createNestedArray("schedule");
     for (const auto &item : Scheduler.schedule)
