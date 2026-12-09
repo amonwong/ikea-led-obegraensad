@@ -465,11 +465,11 @@ void SmartGhostPlugin::step()
 
   case DANCE:
   {
-    // a relaxed groove, not constant motion: gentle sway with rests and a
-    // bob on the beat rather than every tick
-    static const int8_t sway[16] = {0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0, 0, 0};
+    // barely-there groove: mostly still, a single 1px lean each way and a
+    // slow bob, so he reads as "enjoying it" rather than dancing hard
+    static const int8_t sway[16] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0};
     ghostX = HOME_X + sway[tickCount % 16];
-    hop = (tickCount % 4 == 0) ? -1 : 0;
+    hop = (tickCount % 8 == 0) ? -1 : 0;
     break;
   }
   }
@@ -817,8 +817,9 @@ void SmartGhostPlugin::render()
 
   case DANCE:
     drawGhost(ghostX, 255, false);
-    drawNote(ghostX + GHOST_MINI_W, GHOST_Y - 3 + (tickCount % 2), 200);
-    drawNote(ghostX - 3, GHOST_Y - 1 - (tickCount % 2), 140);
+    // steady "music's on" marker tucked into the bottom-left corner,
+    // with a slow 1px bob so it's alive but not busy
+    drawNote(0, (tickCount % 16 < 8) ? 11 : 12, 170);
     break;
   }
 

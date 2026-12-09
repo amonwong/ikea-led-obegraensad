@@ -35,7 +35,8 @@ public:
   bool haveTemp = false;
   WeatherKind weather = WeatherKind::NONE;
   bool musicPlaying = false;
-  bool busy = false;        // currently in a meeting (calendar on)
+  bool busy = false;        // currently in a meeting the user is attending
+                            // (calendar on AND dashboard attendance toggle)
   bool meetingSoon = false; // a meeting starts within a few minutes
   long meetingStart = 0;    // epoch of the current meeting's start (0 = none)
   long meetingEnd = 0;      // epoch of the current meeting's end (0 = none)
