@@ -108,6 +108,12 @@ private:
   unsigned long nextTick = 0;
   uint8_t frame[256];
 
+  // now-playing ticker (track name scrolls once across the top on change)
+  char tickerText[64] = {0};
+  char lastSeen[64] = {0};
+  uint16_t musicScroll = 0;
+  bool tickerActive = false;
+
   HomeState effectiveHome();
   void put(int x, int y, uint8_t value);
   void pickNextMood();
@@ -121,6 +127,7 @@ private:
   void drawWeather();
   void drawExclaim(int x, int y, uint8_t bright);
   void drawNote(int x, int y, uint8_t bright);
+  void drawMicroText(const char *text, int scroll, int y, uint8_t bright);
   void render();
 
 public:

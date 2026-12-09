@@ -35,6 +35,7 @@ public:
   bool haveTemp = false;
   WeatherKind weather = WeatherKind::NONE;
   bool musicPlaying = false;
+  char musicText[64] = {0}; // now-playing "TITLE - ARTIST" for the ticker
   bool busy = false;        // currently in a meeting the user is attending
                             // (calendar on AND dashboard attendance toggle)
   bool meetingSoon = false; // a meeting starts within a few minutes

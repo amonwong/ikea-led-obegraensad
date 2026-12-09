@@ -1,5 +1,7 @@
 #include "plugins/SmartGhostPlugin.h"
 #include "plugins/GhostSprites.h"
+#include "plugins/MicroFont.h"
+#include <string.h>
 
 void SmartGhostPlugin::setup()
 {
@@ -34,6 +36,10 @@ void SmartGhostPlugin::setup()
   {
     scene = AWAY;
   }
+  tickerText[0] = '\0';
+  lastSeen[0] = '\0';
+  musicScroll = 0;
+  tickerActive = false;
   render();
 }
 
@@ -125,6 +131,11 @@ void SmartGhostPlugin::loop()
           mood = DRIFT;
           moodTicks = 18;
           fade = 255;
+        }
+        if (desired == DANCE)
+        {
+          // re-scroll the current track name when the dance (re)starts
+          lastSeen[0] = '\0';
         }
       }
     }
@@ -470,6 +481,24 @@ void SmartGhostPlugin::step()
     static const int8_t sway[16] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0};
     ghostX = HOME_X + sway[tickCount % 16];
     hop = (tickCount % 8 == 0) ? -1 : 0;
+
+    // start the name scrolling once whenever the track changes
+    if (strncmp(lastSeen, GhostContext.musicText, sizeof(lastSeen)) != 0)
+    {
+      strncpy(lastSeen, GhostContext.musicText, sizeof(lastSeen) - 1);
+      lastSeen[sizeof(lastSeen) - 1] = '\0';
+      strncpy(tickerText, lastSeen, sizeof(tickerText) - 1);
+      tickerText[sizeof(tickerText) - 1] = '\0';
+      musicScroll = 0;
+      tickerActive = (tickerText[0] != '\0');
+    }
+    if (tickerActive)
+    {
+      musicScroll++;
+      int textW = (int)strlen(tickerText) * MICRO_ADV;
+      if ((int)musicScroll > textW + 16)
+        tickerActive = false;
+    }
     break;
   }
   }
@@ -714,6 +743,30 @@ void SmartGhostPlugin::drawNote(int x, int y, uint8_t bright)
   put(x + 2, y, bright); // flag
 }
 
+// Scroll `text` leftward across the top in the 3x5 micro font. `scroll` is
+// how far it has travelled in pixels; only glyphs on screen are drawn.
+void SmartGhostPlugin::drawMicroText(const char *text, int scroll, int y, uint8_t bright)
+{
+  int len = (int)strlen(text);
+  for (int i = 0; i < len; i++)
+  {
+    int cx = 16 + i * MICRO_ADV - scroll;
+    if (cx <= -(int)MICRO_W || cx >= 16)
+      continue;
+    uint8_t g[5];
+    microGlyph(text[i], g);
+    for (int row = 0; row < MICRO_H; row++)
+    {
+      uint8_t bits = g[row];
+      for (int col = 0; col < MICRO_W; col++)
+      {
+        if ((bits >> (MICRO_W - 1 - col)) & 1)
+          put(cx + col, y + row, bright);
+      }
+    }
+  }
+}
+
 void SmartGhostPlugin::render()
 {
   memset(frame, 0, sizeof(frame));
@@ -818,17 +871,26 @@ void SmartGhostPlugin::render()
   case DANCE:
   {
     drawGhost(ghostX, 255, false);
-    // a few music notes drifting up into the air above him and fading out
-    static const int8_t noteX[3] = {4, 8, 11};
-    static const uint8_t noteOff[3] = {0, 8, 16};
-    const int CYCLE = 24;
-    for (int i = 0; i < 3; i++)
+    if (tickerActive)
     {
-      int p = (tickCount + noteOff[i]) % CYCLE;
-      int ny = 5 - (p * 7) / CYCLE;                // rise from just above him off the top
-      int nx = noteX[i] + (((p / 3) % 2) ? 1 : 0); // tiny side-to-side as it climbs
-      uint8_t b = (uint8_t)(60 + (180 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
-      drawNote(nx, ny, b);
+      // on a track change, the name scrolls once across the top in the
+      // compact font; notes pause so they don't clash with the text
+      drawMicroText(tickerText, (int)musicScroll, 0, 200);
+    }
+    else
+    {
+      // otherwise a few music notes drift up into the air above him and fade
+      static const int8_t noteX[3] = {4, 8, 11};
+      static const uint8_t noteOff[3] = {0, 8, 16};
+      const int CYCLE = 24;
+      for (int i = 0; i < 3; i++)
+      {
+        int p = (tickCount + noteOff[i]) % CYCLE;
+        int ny = 5 - (p * 7) / CYCLE;                // rise from just above him off the top
+        int nx = noteX[i] + (((p / 3) % 2) ? 1 : 0); // tiny side-to-side as it climbs
+        uint8_t b = (uint8_t)(60 + (180 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
+        drawNote(nx, ny, b);
+      }
     }
     break;
   }
