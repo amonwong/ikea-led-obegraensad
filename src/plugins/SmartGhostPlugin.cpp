@@ -816,11 +816,22 @@ void SmartGhostPlugin::render()
     break;
 
   case DANCE:
+  {
     drawGhost(ghostX, 255, false);
-    // steady "music's on" marker tucked into the bottom-left corner,
-    // with a slow 1px bob so it's alive but not busy
-    drawNote(0, (tickCount % 16 < 8) ? 11 : 12, 170);
+    // a few music notes drifting up into the air above him and fading out
+    static const int8_t noteX[3] = {4, 8, 11};
+    static const uint8_t noteOff[3] = {0, 8, 16};
+    const int CYCLE = 24;
+    for (int i = 0; i < 3; i++)
+    {
+      int p = (tickCount + noteOff[i]) % CYCLE;
+      int ny = 5 - (p * 7) / CYCLE;                // rise from just above him off the top
+      int nx = noteX[i] + (((p / 3) % 2) ? 1 : 0); // tiny side-to-side as it climbs
+      uint8_t b = (uint8_t)(60 + (180 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
+      drawNote(nx, ny, b);
+    }
     break;
+  }
   }
 
   Screen.setRenderBuffer(frame, true);
