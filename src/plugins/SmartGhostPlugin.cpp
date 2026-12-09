@@ -879,16 +879,16 @@ void SmartGhostPlugin::render()
     }
     else
     {
-      // otherwise a few music notes drift up into the air above him and fade
-      static const int8_t noteX[3] = {4, 8, 11};
-      static const uint8_t noteOff[3] = {0, 8, 16};
-      const int CYCLE = 24;
-      for (int i = 0; i < 3; i++)
+      // otherwise at most two notes drift slowly up above him and fade out
+      static const int8_t noteX[2] = {5, 9};
+      static const uint8_t noteOff[2] = {0, 16};
+      const int CYCLE = 32;
+      for (int i = 0; i < 2; i++)
       {
         int p = (tickCount + noteOff[i]) % CYCLE;
         int ny = 5 - (p * 7) / CYCLE;                // rise from just above him off the top
-        int nx = noteX[i] + (((p / 3) % 2) ? 1 : 0); // tiny side-to-side as it climbs
-        uint8_t b = (uint8_t)(60 + (180 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
+        int nx = noteX[i] + (((p / 4) % 2) ? 1 : 0); // gentle side-to-side as it climbs
+        uint8_t b = (uint8_t)(50 + (170 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
         drawNote(nx, ny, b);
       }
     }
