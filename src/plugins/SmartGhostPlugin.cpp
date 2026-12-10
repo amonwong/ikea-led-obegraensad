@@ -879,17 +879,17 @@ void SmartGhostPlugin::render()
     }
     else
     {
-      // otherwise at most two notes drift slowly up above him and fade out
-      static const int8_t noteX[2] = {5, 9};
-      static const uint8_t noteOff[2] = {0, 16};
-      const int CYCLE = 32;
-      for (int i = 0; i < 2; i++)
+      // otherwise three notes hover in the air above him, each bobbing
+      // gently on its own slow rhythm (with rests, so they don't all move
+      // at once). They sit above him rather than rising out of his body.
+      static const int8_t hoverX[3] = {3, 8, 12};
+      static const int8_t hoverY[3] = {1, 0, 2};
+      static const uint8_t hoverPh[3] = {0, 6, 11};
+      static const int8_t bob[8] = {0, 0, -1, -1, 0, 0, 0, 0}; // mostly still, occasional lift
+      for (int i = 0; i < 3; i++)
       {
-        int p = (tickCount + noteOff[i]) % CYCLE;
-        int ny = 5 - (p * 7) / CYCLE;                // rise from just above him off the top
-        int nx = noteX[i] + (((p / 4) % 2) ? 1 : 0); // gentle side-to-side as it climbs
-        uint8_t b = (uint8_t)(50 + (170 * (CYCLE - p)) / CYCLE); // brightest low, fading as it rises
-        drawNote(nx, ny, b);
+        int off = bob[((tickCount + hoverPh[i]) / 2) % 8];
+        drawNote(hoverX[i], hoverY[i] + off, 170);
       }
     }
     break;
